@@ -1,0 +1,9 @@
+roms/
+work/
+*.img
+*.zip
+*.tgz
+*.apk
+*.pub
+adbkey*
+__pycache__/
