@@ -13,6 +13,7 @@ case ${1:-} in "") ;; --adb-key) KEY=${2:-}; [ -f "$KEY" ] || stop "ADB public k
 for t in python3 mkfs.erofs fsck.erofs lpmake lpunpack simg2img tar md5sum; do command -v $t >/dev/null || stop "$t is not installed"; done
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || stop "Python 3.11 or newer is needed"
 [ -f "$DEW" ] && [ -f "$LAKE" ] || stop "put both official ROMs in roms/ without renaming them (see README)"
+case $W in /mnt/[a-z]/*) grep -qi microsoft /proc/version && stop "on Windows, keep the project inside WSL (for example in ~), not in $W";; esac
 mkdir -p "$W"/{img/dew,img/lake,fs/dew,fs/lake,stock,out}
 
 echo "1/6 Checking the downloads"

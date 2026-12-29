@@ -39,14 +39,63 @@ It takes the system from the Redmi 15C 4G (`dew`, same Helio G81 family) and kee
 ## What you need
 
 - A **Redmi 14C 4G** that identifies itself as `lake`, with its bootloader **unlocked**.
-- A PC with **Linux**, about **60 GB** free, and a good USB cable. I built it on Arch-based Linux; other distributions and Windows are untested.
+- A PC with **Linux**, or **Windows 11 / Windows 10 (version 2004 or newer)**, with about **60 GB** free (on drive `C:` in Windows) and a good USB cable.
+- I built and installed it on Arch-based Linux. **The Windows method uses the same tools, but nobody has tried it on a real Windows PC yet.** Other Linux distributions are untested too.
 - Battery at **60 % or more**.
 - A **full backup** of your photos, chats and files, stored **outside** the phone.
 - Your Google and Xiaomi account passwords. The phone may ask for them after the wipe.
 
 ## Step by step
 
-### 1. Check your phone
+### 1. Install the tools on the PC
+
+<details open>
+<summary><b>Windows</b></summary>
+
+The image is built inside **WSL2**, the Linux that comes with Windows. The phone is flashed with Google's normal Windows tools.
+
+1. Open **PowerShell as administrator** and run this. Restart the PC if it asks:
+
+   ```powershell
+   wsl --install -d archlinux
+   ```
+
+   If it says it doesn't know that option or distribution, run `wsl --update` and try again.
+
+2. Download [Google's platform-tools for Windows](https://developer.android.com/tools/releases/platform-tools) and unzip the file directly in `C:\`. This file must exist: `C:\platform-tools\fastboot.exe`.
+
+3. Open **Arch Linux** from the Start menu. In that window, run:
+
+   ```bash
+   pacman -Syu --needed erofs-utils android-tools python git
+   ```
+
+   ```bash
+   cd ~
+   ```
+
+**From here on, run every command in the Arch Linux window**, except those starting with `adb`. Run those in PowerShell, after entering the tools folder:
+
+```powershell
+cd C:\platform-tools; Set-Alias adb .\adb.exe
+```
+
+Keep the project inside Arch Linux, not in `C:\Users`: Windows folders don't keep Linux permissions.
+</details>
+
+<details>
+<summary><b>Linux</b></summary>
+
+On Arch, CachyOS, Manjaro or similar:
+
+```bash
+sudo pacman -S --needed android-tools erofs-utils python git
+```
+
+On other distributions you need `adb`, `fastboot`, `lpmake`, `lpunpack`, `simg2img`, `mkfs.erofs` / `fsck.erofs` (I used erofs-utils 1.9.4) and Python 3.11 or newer.
+</details>
+
+### 2. Check your phone
 
 In **Settings → About phone**, check the model. Then enable USB debugging: tap the OS version 7 times, and go to **Settings → Additional settings → Developer options → USB debugging**. Connect the phone and accept the message on its screen.
 
@@ -56,24 +105,14 @@ adb shell getprop ro.product.device
 
 It must answer `lake`. If it says anything else, stop here.
 
-### 2. Unlock the bootloader
+### 3. Unlock the bootloader
 
-If it is already unlocked, go to step 3.
+If it is already unlocked, go to step 4.
 
 Unlocking is done through Xiaomi's official process: request permission in the **Xiaomi Community** app and then use Xiaomi's **Mi Unlock** tool. Xiaomi sets the requirements and the waiting time. **Unlocking also erases the phone.**
 
 > [!CAUTION]
 > Never lock the bootloader again while the port is installed. The phone may stop booting.
-
-### 3. Install the tools on the PC
-
-On Arch, CachyOS, Manjaro or similar:
-
-```bash
-sudo pacman -S --needed android-tools erofs-utils python git
-```
-
-On other distributions you need `adb`, `fastboot`, `lpmake`, `lpunpack`, `simg2img`, `mkfs.erofs` / `fsck.erofs` (I used erofs-utils 1.9.4) and Python 3.11 or newer.
 
 ### 4. Download this project and the two ROMs
 
@@ -121,6 +160,8 @@ If you want to read the logs when something fails, build it with your PC's publi
 bash scripts/build.sh --adb-key ~/.android/adbkey.pub
 ```
 
+On Windows, the key is at `/mnt/c/Users/YOUR_USER/.android/adbkey.pub`.
+
 That image gives your PC USB debugging access without asking. **Don't share it.**
 </details>
 
@@ -134,7 +175,9 @@ bash scripts/flash.sh check
 
 It only reads. It must say `All correct`. If it says `STOP`, don't force it: the message gives the reason.
 
-> If `fastboot` can't see the phone, try another cable or port. On some distributions you also need the Android udev rules.
+> **If `fastboot` can't see the phone**, try another cable or port.
+> - **Windows:** open **Device Manager** with the phone in fastboot. If it shows up with a warning sign, install the [Google USB driver](https://developer.android.com/studio/run/win-usb): right-click the phone → **Update driver** → **Browse my computer** and choose the driver folder.
+> - **Linux:** some distributions also need the Android udev rules.
 
 ### 7. Install
 
@@ -145,7 +188,7 @@ It only reads. It must say `All correct`. If it says `STOP`, don't force it: the
 bash scripts/flash.sh port ERASE-MY-DATA
 ```
 
-It takes about 5 minutes. The phone then restarts by itself, and **the first boot can take up to 15 minutes**. It is normal for it to look stuck on the logo.
+It takes about 5 minutes on Linux. On Windows it can take longer, because it first checks that Windows reads every image correctly. The phone then restarts by itself, and **the first boot can take up to 15 minutes**. It is normal for it to look stuck on the logo.
 
 ### 8. After the first boot
 
@@ -178,6 +221,8 @@ I tested this before installing the port. Keep the `work` folder: you need it to
 | The build stops at the download check | Delete that file and download it again |
 | `STOP: … anti-rollback level` | Your phone has newer firmware than these ROMs allow. Don't continue |
 | `STOP: the active slot is not a` | Don't change the slot by hand. The other one can hold old firmware |
+| `STOP: Windows does not read …` | Nothing was written. Run `wsl --shutdown` in PowerShell, open Arch Linux again and retry |
+| `pacman` complains about keys in WSL | Run `pacman-key --init`, then `pacman-key --populate`, and try again |
 | A write fails halfway | Leave the phone in fastboot and plugged in, change cable or port, and run the same command again |
 | More than 15 minutes on the logo | Hold **volume down + power** to return to fastboot, then go back to the official system |
 

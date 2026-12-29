@@ -39,14 +39,63 @@ Usa el sistema del Redmi 15C 4G (`dew`, de la misma familia Helio G81) y conserv
 ## Qué necesitas
 
 - Un **Redmi 14C 4G** que se identifique como `lake`, con el bootloader **desbloqueado**.
-- Un PC con **Linux**, unos **60 GB** libres y un buen cable USB. Lo construí en un Linux basado en Arch; no está probado en otras distribuciones ni en Windows.
+- Un PC con **Linux**, o con **Windows 11 / Windows 10 (versión 2004 o posterior)**, con unos **60 GB** libres (en Windows, en el disco `C:`) y un buen cable USB.
+- Lo construí e instalé en un Linux basado en Arch. **El método para Windows usa las mismas herramientas, pero aún nadie lo ha probado en un Windows real.** Tampoco están probadas otras distribuciones de Linux.
 - Batería al **60 % o más**.
 - Una **copia completa** de tus fotos, chats y archivos, guardada **fuera** del móvil.
 - Las contraseñas de tus cuentas de Google y Xiaomi. El móvil puede pedirlas después del borrado.
 
 ## Paso a paso
 
-### 1. Comprueba tu móvil
+### 1. Instala las herramientas en el PC
+
+<details open>
+<summary><b>Windows</b></summary>
+
+La imagen se construye dentro de **WSL2**, el Linux que integra Windows. El móvil se flashea con las herramientas normales de Google para Windows.
+
+1. Abre **PowerShell como administrador** y ejecuta esto. Reinicia el PC si te lo pide:
+
+   ```powershell
+   wsl --install -d archlinux
+   ```
+
+   Si dice que no conoce esa opción o distribución, ejecuta `wsl --update` y repítelo.
+
+2. Descarga las [platform-tools de Google para Windows](https://developer.android.com/tools/releases/platform-tools) y descomprime el archivo directamente en `C:\`. Tiene que existir este archivo: `C:\platform-tools\fastboot.exe`.
+
+3. Abre **Arch Linux** desde el menú Inicio. En esa ventana, ejecuta:
+
+   ```bash
+   pacman -Syu --needed erofs-utils android-tools python git
+   ```
+
+   ```bash
+   cd ~
+   ```
+
+**A partir de aquí, ejecuta todas las órdenes en la ventana de Arch Linux**, salvo las que empiezan por `adb`. Esas van en PowerShell, después de entrar en la carpeta de las herramientas:
+
+```powershell
+cd C:\platform-tools; Set-Alias adb .\adb.exe
+```
+
+Deja el proyecto dentro de Arch Linux, no en `C:\Users`: las carpetas de Windows no conservan los permisos de Linux.
+</details>
+
+<details>
+<summary><b>Linux</b></summary>
+
+En Arch, CachyOS, Manjaro o similares:
+
+```bash
+sudo pacman -S --needed android-tools erofs-utils python git
+```
+
+En otras distribuciones necesitas `adb`, `fastboot`, `lpmake`, `lpunpack`, `simg2img`, `mkfs.erofs` / `fsck.erofs` (usé erofs-utils 1.9.4) y Python 3.11 o posterior.
+</details>
+
+### 2. Comprueba tu móvil
 
 En **Ajustes → Sobre el teléfono**, mira el modelo. Después activa la depuración USB: pulsa 7 veces sobre la versión del sistema y entra en **Ajustes → Ajustes adicionales → Opciones de desarrollador → Depuración USB**. Conecta el móvil y acepta el aviso de su pantalla.
 
@@ -56,24 +105,14 @@ adb shell getprop ro.product.device
 
 Tiene que responder `lake`. Si dice otra cosa, no sigas.
 
-### 2. Desbloquea el bootloader
+### 3. Desbloquea el bootloader
 
-Si ya lo tienes desbloqueado, pasa al paso 3.
+Si ya lo tienes desbloqueado, pasa al paso 4.
 
 Se hace con el proceso oficial de Xiaomi: pide permiso en la app **Xiaomi Community** y usa después su herramienta **Mi Unlock**. Los requisitos y la espera los decide Xiaomi. **Desbloquear también borra el móvil.**
 
 > [!CAUTION]
 > No vuelvas a bloquear el bootloader con el port instalado. El móvil podría dejar de arrancar.
-
-### 3. Instala las herramientas en el PC
-
-En Arch, CachyOS, Manjaro o similares:
-
-```bash
-sudo pacman -S --needed android-tools erofs-utils python git
-```
-
-En otras distribuciones necesitas `adb`, `fastboot`, `lpmake`, `lpunpack`, `simg2img`, `mkfs.erofs` / `fsck.erofs` (usé erofs-utils 1.9.4) y Python 3.11 o posterior.
 
 ### 4. Descarga este proyecto y las dos ROM
 
@@ -121,6 +160,8 @@ Si quieres poder leer los registros cuando algo falle, constrúyela con la clave
 bash scripts/build.sh --adb-key ~/.android/adbkey.pub
 ```
 
+En Windows, la clave está en `/mnt/c/Users/TU_USUARIO/.android/adbkey.pub`.
+
 Esa imagen da a tu PC acceso de depuración USB sin preguntar. **No la compartas.**
 </details>
 
@@ -134,7 +175,9 @@ bash scripts/flash.sh check
 
 Solo lee. Tiene que decir `All correct`. Si dice `STOP`, no lo fuerces: el mensaje indica el motivo.
 
-> Si `fastboot` no ve el móvil, prueba otro cable u otro puerto. En algunas distribuciones también hacen falta las reglas udev de Android.
+> **Si `fastboot` no ve el móvil**, prueba otro cable u otro puerto.
+> - **Windows:** abre el **Administrador de dispositivos** con el móvil en fastboot. Si aparece con un aviso, instala el [controlador USB de Google](https://developer.android.com/studio/run/win-usb): clic derecho en el móvil → **Actualizar controlador** → **Buscar en mi equipo** y elige la carpeta del controlador.
+> - **Linux:** en algunas distribuciones también hacen falta las reglas udev de Android.
 
 ### 7. Instala
 
@@ -145,7 +188,7 @@ Solo lee. Tiene que decir `All correct`. Si dice `STOP`, no lo fuerces: el mensa
 bash scripts/flash.sh port ERASE-MY-DATA
 ```
 
-Tarda unos 5 minutos. El móvil se reinicia solo y **el primer arranque puede durar hasta 15 minutos**. Es normal que parezca parado en el logo.
+Tarda unos 5 minutos en Linux. En Windows puede tardar más, porque antes comprueba que Windows lee bien todas las imágenes. El móvil se reinicia solo y **el primer arranque puede durar hasta 15 minutos**. Es normal que parezca parado en el logo.
 
 ### 8. Después del primer arranque
 
@@ -178,6 +221,8 @@ Lo probé antes de instalar el port. Conserva la carpeta `work`: hace falta para
 | La construcción se detiene al comprobar las descargas | Borra ese archivo y descárgalo otra vez |
 | `STOP: … anti-rollback level` | Tu móvil tiene un firmware más nuevo de lo que admiten estas ROM. No sigas |
 | `STOP: the active slot is not a` | No cambies la ranura a mano. La otra puede tener un firmware antiguo |
+| `STOP: Windows does not read …` | No se ha escrito nada. Ejecuta `wsl --shutdown` en PowerShell, abre otra vez Arch Linux y repítelo |
+| `pacman` se queja de las claves en WSL | Ejecuta `pacman-key --init`, después `pacman-key --populate`, y repítelo |
 | Falla una escritura a medias | Deja el móvil en fastboot y enchufado, cambia de cable o puerto y repite la misma orden |
 | Más de 15 minutos en el logo | Mantén pulsados **bajar volumen + encendido** para volver a fastboot y vuelve al sistema oficial |
 
